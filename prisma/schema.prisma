@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  movieNights MovieNight[]
+  movies      Movie[]
+  votes       Vote[]
+  sessions    Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model MovieNight {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  date        DateTime
+  status      String   @default("PLANNED")
+  creatorId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  creator User    @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  movies  Movie[]
+  votes   Vote[]
+
+  @@index([creatorId])
+}
+
+model Movie {
+  id           String   @id @default(cuid())
+  title        String
+  year         Int?
+  description  String?
+  posterUrl    String?
+  movieNightId String
+  addedById    String
+  createdAt    DateTime @default(now())
+
+  movieNight MovieNight @relation(fields: [movieNightId], references: [id], onDelete: Cascade)
+  addedBy    User       @relation(fields: [addedById], references: [id], onDelete: Cascade)
+  votes      Vote[]
+
+  @@index([movieNightId])
+  @@index([addedById])
+}
+
+model Vote {
+  id           String   @id @default(cuid())
+  userId       String
+  movieId      String
+  movieNightId String
+  createdAt    DateTime @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie      Movie      @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  movieNight MovieNight @relation(fields: [movieNightId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieNightId])
+  @@index([movieId])
+}
